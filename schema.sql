@@ -1,5 +1,6 @@
 CREATE TABLE quipu (
-    quipu_id TEXT NOT NULL PRIMARY KEY,
+    quipu_id TEXT NOT NULL PRIMARY KEY
+        CHECK (quipu_id GLOB 'QU[0-9][0-9][0-9][0-9]'),
     alias TEXT,
     museum TEXT,
     provenance TEXT,

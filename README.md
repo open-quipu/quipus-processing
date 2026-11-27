@@ -17,7 +17,7 @@ The build verifies the upstream files' SHA-256 checksums and writes:
 
 | Directory | Files |
 | --- | --- |
-| `dist/small/` | `quipus.sqlite` and `cords.csv`: the six-column view of level-one cords. |
+| `dist/small/` | `quipus.sqlite`, `quipus.csv`, and `cords.csv`: a one-column QU inventory and the six-column table of level-one cords. |
 | `dist/medium/` | `quipus.sqlite`, `quipus.csv`, and `cords.csv`: the complete curated research tables. |
 | `dist/large/` | `quipus.sqlite` and `csv/`: Medium, the original source tables, the KH registry, and curation cross-references. |
 
@@ -26,7 +26,7 @@ Use `--output` to select a different directory. The build writes a `SHA256SUMS` 
 ## Inputs and processing rules
 
 - **OKR SQLite files:** supply source ordinals, cord levels, classifications, group IDs, spacing, and numerical knot contributions. `SPACING` is joined by `CLUSTER_ID` within each source file; no new distance is calculated.
-- **OKR KH registry:** the published CSV is imported into Large alongside the two source databases. Source tables are copied under separate namespaces, preserving their rows and original column names.
+- **OKR KH registry:** the published CSV is imported into Large alongside the two source databases. Source tables are copied under separate namespaces, retaining their original columns and values. For source rows with a quipu association, a `quipu_id` foreign key is added where the curated cross-reference resolves the record. Unassigned source rows are retained with a `NULL` key.
 - **[`inputs/curation.sqlite`](./inputs/curation.sqlite):** pins the Ecosistema del Quipu inventory, unambiguous KH mappings, accepted parent relationships, accepted knot IDs, accepted color expressions in interval order, and Khipu Field Guide image links. Shared records are not assigned to individual segments without a documented mapping.
 - **Derived value and color:** a complete total is produced only when all source knots are accepted and their contributions are positive integers. Color expressions preserve their recorded order, with incomplete records marked as partial. Missing values remain `NULL`.
 
