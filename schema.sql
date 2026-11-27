@@ -1,31 +1,31 @@
 CREATE TABLE quipu (
-    codigo_qu TEXT NOT NULL PRIMARY KEY,
+    quipu_id TEXT NOT NULL PRIMARY KEY,
     alias TEXT,
-    museo TEXT,
-    procedencia TEXT,
-    codigos_kh TEXT NOT NULL DEFAULT '[]'
-        CHECK (json_valid(codigos_kh) AND json_type(codigos_kh) = 'array'),
-    url_imagen TEXT
+    museum TEXT,
+    provenance TEXT,
+    okr_ids TEXT NOT NULL DEFAULT '[]'
+        CHECK (json_valid(okr_ids) AND json_type(okr_ids) = 'array'),
+    image_url TEXT
 ) WITHOUT ROWID;
 
-CREATE TABLE cuerda (
-    id_cuerda TEXT NOT NULL PRIMARY KEY,
-    codigo_qu TEXT NOT NULL REFERENCES quipu(codigo_qu),
-    indice_ficha INTEGER NOT NULL CHECK (indice_ficha > 0),
-    orden_registrado INTEGER,
-    valor_total INTEGER,
-    patron_cromatico TEXT,
-    estado_valor TEXT NOT NULL CHECK (
-        estado_valor IN ('disponible', 'sin_nudos', 'nudos_omitidos', 'contribucion_no_valida')
+CREATE TABLE cord (
+    cord_id TEXT NOT NULL PRIMARY KEY,
+    quipu_id TEXT NOT NULL REFERENCES quipu(quipu_id),
+    record_index INTEGER NOT NULL CHECK (record_index > 0),
+    recorded_order INTEGER,
+    total_value INTEGER,
+    color_pattern TEXT,
+    value_status TEXT NOT NULL CHECK (
+        value_status IN ('available', 'no_knots', 'omitted_knots', 'invalid_contribution')
     ),
-    estado_color TEXT NOT NULL CHECK (estado_color IN ('completo', 'parcial', 'ausente')),
-    nivel_okr INTEGER NOT NULL CHECK (nivel_okr <> 0),
-    id_cuerda_padre TEXT REFERENCES cuerda(id_cuerda) DEFERRABLE INITIALLY DEFERRED,
-    clasificacion_okr TEXT,
-    id_grupo_okr INTEGER,
-    espaciado_grupo_cm REAL
+    color_status TEXT NOT NULL CHECK (color_status IN ('complete', 'partial', 'absent')),
+    okr_level INTEGER NOT NULL CHECK (okr_level <> 0),
+    parent_cord_id TEXT REFERENCES cord(cord_id) DEFERRABLE INITIALLY DEFERRED,
+    okr_classification TEXT,
+    okr_group_id INTEGER,
+    group_spacing_cm REAL
 );
 
-CREATE INDEX cuerda_por_padre ON cuerda(id_cuerda_padre, orden_registrado, id_cuerda)
-    WHERE id_cuerda_padre IS NOT NULL;
-CREATE INDEX cuerda_por_ficha ON cuerda(codigo_qu, indice_ficha, nivel_okr, orden_registrado, id_cuerda);
+CREATE INDEX cord_by_parent ON cord(parent_cord_id, recorded_order, cord_id)
+    WHERE parent_cord_id IS NOT NULL;
+CREATE INDEX cord_by_record ON cord(quipu_id, record_index, okr_level, recorded_order, cord_id);

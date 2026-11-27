@@ -22,8 +22,8 @@ SOURCES = {
     ),
 }
 CSV_QUERY = """
-    SELECT * FROM cuerda
-    ORDER BY codigo_qu, indice_ficha, nivel_okr, id_cuerda_padre, orden_registrado, id_cuerda
+    SELECT * FROM cord
+    ORDER BY quipu_id, record_index, okr_level, parent_cord_id, recorded_order, cord_id
 """
 
 
@@ -42,18 +42,18 @@ def check_source(path, expected_digest):
 
 def read_curation(path):
     with closing(open_readonly(path)) as db:
-        inventory = db.execute("SELECT * FROM inventario ORDER BY codigo_qu").fetchall()
+        inventory = db.execute("SELECT * FROM inventory ORDER BY quipu_id").fetchall()
         mappings = {
             (source, source_khipu): (code, sheet)
-            for source, source_khipu, code, sheet in db.execute("SELECT * FROM ficha")
+            for source, source_khipu, code, sheet in db.execute("SELECT * FROM source_record")
         }
-        parents = dict(db.execute("SELECT id_cuerda, id_cuerda_padre FROM cuerda_curada"))
+        parents = dict(db.execute("SELECT cord_id, parent_cord_id FROM curated_cord"))
         knots = defaultdict(set)
-        for cord, knot in db.execute("SELECT id_cuerda, id_nudo_okr FROM nudo_aceptado"):
+        for cord, knot in db.execute("SELECT cord_id, okr_knot_id FROM accepted_knot"):
             knots[cord].add(knot)
         colors = defaultdict(list)
         for cord, color in db.execute(
-            "SELECT id_cuerda, expresion FROM color_aceptado ORDER BY id_cuerda, ordinal"
+            "SELECT cord_id, expression FROM accepted_color ORDER BY cord_id, interval_index"
         ):
             colors[cord].append(color)
     return inventory, mappings, parents, knots, colors
@@ -95,26 +95,26 @@ def read_okr(directory, mappings):
 
 def summarize_value(knots, accepted_ids):
     if not knots:
-        return None, "sin_nudos"
+        return None, "no_knots"
     if knots.keys() != accepted_ids:
-        return None, "nudos_omitidos"
+        return None, "omitted_knots"
     total = 0
     for value in knots.values():
         try:
             number = Decimal(str(value))
         except InvalidOperation:
-            return None, "contribucion_no_valida"
+            return None, "invalid_contribution"
         if not number.is_finite() or number <= 0 or number != number.to_integral_value():
-            return None, "contribucion_no_valida"
+            return None, "invalid_contribution"
         total += int(number)
-    return total, "disponible"
+    return total, "available"
 
 
 def summarize_color(expressions, source_count):
     codes = " | ".join(dict.fromkeys(code for code in expressions if code)) or None
     if len(expressions) != source_count or not all(expressions):
-        return codes, "parcial"
-    return codes, "completo" if expressions else "ausente"
+        return codes, "partial"
+    return codes, "complete" if expressions else "absent"
 
 
 def build(okr, curation, output):
@@ -140,14 +140,14 @@ def build(okr, curation, output):
     output.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output) as staging:
         staging = Path(staging)
-        database = staging / "reto.sqlite"
-        export = staging / "cuerda.csv"
+        database = staging / "quipus.sqlite"
+        export = staging / "cords.csv"
         with closing(sqlite3.connect(database)) as db:
             db.execute("PRAGMA foreign_keys = ON")
             db.executescript((ROOT / "schema.sql").read_text(encoding="utf-8"))
             with db:
                 db.executemany("INSERT INTO quipu VALUES (?, ?, ?, ?, ?, ?)", inventory)
-                db.executemany("INSERT INTO cuerda VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", cord_rows())
+                db.executemany("INSERT INTO cord VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", cord_rows())
                 if db.execute("PRAGMA foreign_key_check").fetchone() is not None:
                     raise ValueError("Foreign-key validation failed")
             if db.execute("PRAGMA integrity_check").fetchone() != ("ok",):

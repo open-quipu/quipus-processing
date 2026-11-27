@@ -1,26 +1,26 @@
-# Quipus Processing
+# Open Quipu Research Database · Build
 
-Genera `reto.sqlite` y `cuerda.csv` para [`open-quipu/quipus`](https://github.com/open-quipu/quipus). La base resultante tiene dos tablas: `quipu` y `cuerda`.
+Builds `quipus.sqlite` and `cords.csv` for the [Open Quipu Research Database](https://github.com/open-quipu/quipus). The [SQL schema](./schema.sql) defines the two research tables, `quipu` and `cord`.
 
-## Reproducir
+## Reproduce the published edition
 
-Requiere Python 3.9 o posterior con una versión de SQLite que admita funciones JSON. No requiere instalar paquetes de Python.
+Requires Python 3.9 or later with a SQLite build that supports JSON functions. No external Python packages are needed.
 
-1. Descarga y descomprime [Open Khipu Repository 2.1.0](https://doi.org/10.5281/zenodo.18025748). Su carpeta `data/` debe contener `khipu.db` y `KH0002_0010/AS1-AS9.db`.
-2. Desde este repositorio, ejecuta:
+1. Download and extract [Open Khipu Repository 2.1.0](https://doi.org/10.5281/zenodo.18025748). Its `data/` directory must contain `khipu.db` and `KH0002_0010/AS1-AS9.db`.
+2. From this repository, run:
 
    ```sh
-   python3 build.py --okr-dir /ruta/open-khipu-repository-2.1.0/data
+   python3 build.py --okr-dir /path/to/open-khipu-repository-2.1.0/data
    ```
 
-El programa verifica las huellas SHA-256 de los dos archivos fuente y escribe `dist/reto.sqlite` y `dist/cuerda.csv`. Usa `--output` para indicar otra carpeta. El resultado contiene 600 quipus y 52 706 cuerdas. El CSV se puede comparar byte a byte con el publicado. Para SQLite, compara el esquema y las filas: la disposición binaria del archivo puede variar con la versión de SQLite.
+The build verifies the two upstream SHA-256 checksums and writes `dist/quipus.sqlite` and `dist/cords.csv`. Use `--output` to select a different directory. This edition contains 600 inventory entries and 52,706 cords. The CSV should match the published export byte for byte. For SQLite, compare the schema and rows: the binary layout can vary by SQLite version.
 
-## Entradas y reglas
+## Inputs and processing rules
 
-- **SQLite del OKR:** aporta los ordinales, niveles, clasificaciones, IDs de grupo, espaciado y contribuciones numéricas originales. El espaciado se une por `CLUSTER_ID` dentro de cada archivo fuente, sin calcular una distancia nueva.
-- **[`inputs/curation.sqlite`](./inputs/curation.sqlite):** instantánea de la selección de Ecosistema del Quipu. Contiene el inventario QU, los vínculos inequívocos a fichas KH, las relaciones de padre aceptadas, los IDs de nudos aceptados y las expresiones de color aceptadas en orden de intervalo. También fija los enlaces del Khipu Field Guide, para que regenerar los datos no dependa del estado actual del sitio.
-- **Valor y color:** el total se calcula solo si todos los nudos fuente están aceptados y sus contribuciones son enteros positivos. El color conserva las expresiones aceptadas, en orden, y marca los registros incompletos como parciales. Los campos ausentes quedan en `NULL`.
+- **OKR SQLite files:** supply source ordinals, cord levels, classifications, group IDs, spacing, and numerical knot contributions. `SPACING` is joined by `CLUSTER_ID` within each source file; no new distance is calculated.
+- **[`inputs/curation.sqlite`](./inputs/curation.sqlite):** pins the Ecosistema del Quipu inventory, unambiguous KH mappings, accepted parent relationships, accepted knot IDs, accepted color expressions in interval order, and Khipu Field Guide image links. Shared records are not assigned to individual segments without a documented mapping.
+- **Derived value and color:** a complete total is produced only when all source knots are accepted and their contributions are positive integers. Color expressions preserve their recorded order, with incomplete records marked as partial. Missing values remain `NULL`.
 
-La instantánea se obtuvo del inventario y las relaciones de ficha de la exportación del hackatón, de las tablas `research_cord`, `research_cord_parent`, `research_knot` y `research_color` de la base curada, y de los enlaces fijados para esta publicación. Las fichas compartidas entre segmentos no se asignan por suposición. La instantánea no contiene las tablas finales del dataset.
+The snapshot uses the Ecosistema del Quipu inventory and record mappings, the curated `research_cord`, `research_cord_parent`, `research_knot`, and `research_color` tables, and the image links fixed for this edition. It does not contain a copy of the published database.
 
-Licencia [MIT](./LICENSE). Las fuentes del OKR conservan su [aviso de licencia original](./LICENSE-OKR.txt).
+Licensed under [MIT](./LICENSE). The [original OKR license notice](./LICENSE-OKR.txt) is retained.
