@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
-"""Build the simplified SQLite dataset and its cord CSV from OKR 2.1.0."""
+"""Build the Small, Medium, and Large Open Quipu research editions."""
 
 import argparse
-import csv
-import json
 import sqlite3
 from collections import Counter, defaultdict
 from contextlib import closing
 from decimal import Decimal, InvalidOperation
-from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
+
+from editions import CORD_QUERY, QUIPU_QUERY, build_large, build_small, export_csv, file_digest
 
 
 ROOT = Path(__file__).resolve().parent
@@ -21,10 +20,7 @@ SOURCES = {
         "2e0c6197a5946563800aac356b813153fc10f24ae24091f93fd1d077a77b1ceb",
     ),
 }
-CSV_QUERY = """
-    SELECT * FROM cord
-    ORDER BY quipu_id, record_index, okr_level, parent_cord_id, recorded_order, cord_id
-"""
+REGISTRY = ("okr-kh-numbers.csv", "d0453883762b2511f72bf48672a7c018084d67d59fe12a4a11bc3ab6b9708e5e")
 
 
 def open_readonly(path):
@@ -32,11 +28,7 @@ def open_readonly(path):
 
 
 def check_source(path, expected_digest):
-    digest = sha256()
-    with path.open("rb") as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(chunk)
-    if digest.hexdigest() != expected_digest:
+    if file_digest(path) != expected_digest:
         raise ValueError(f"SHA-256 does not match OKR 2.1.0: {path}")
 
 
@@ -118,6 +110,7 @@ def summarize_color(expressions, source_count):
 
 
 def build(okr, curation, output):
+    check_source(okr / REGISTRY[0], REGISTRY[1])
     inventory, mappings, parents, accepted_knots, accepted_colors = read_curation(curation)
     cords, raw_knots, raw_color_counts = read_okr(okr, mappings)
     if cords.keys() != parents.keys():
@@ -140,8 +133,9 @@ def build(okr, curation, output):
     output.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output) as staging:
         staging = Path(staging)
-        database = staging / "quipus.sqlite"
-        export = staging / "cords.csv"
+        medium = staging / "medium"
+        medium.mkdir()
+        database = medium / "quipus.sqlite"
         with closing(sqlite3.connect(database)) as db:
             db.execute("PRAGMA foreign_keys = ON")
             db.executescript((ROOT / "schema.sql").read_text(encoding="utf-8"))
@@ -152,14 +146,22 @@ def build(okr, curation, output):
                     raise ValueError("Foreign-key validation failed")
             if db.execute("PRAGMA integrity_check").fetchone() != ("ok",):
                 raise ValueError("SQLite integrity validation failed")
-            query = db.execute(CSV_QUERY)
-            with export.open("w", encoding="utf-8-sig", newline="") as stream:
-                writer = csv.writer(stream)
-                writer.writerow([column[0] for column in query.description])
-                writer.writerows(query)
-        database.replace(output / database.name)
-        export.replace(output / export.name)
-    print(f"{len(inventory):,} quipus, {len(cords):,} cords → {output}")
+            export_csv(db, CORD_QUERY, medium / "cords.csv")
+            export_csv(db, QUIPU_QUERY, medium / "quipus.csv")
+            small_count = build_small(db, staging / "small")
+            build_large(db, staging / "large", okr, SOURCES, REGISTRY, curation)
+        artifacts = sorted(path for path in staging.rglob("*") if path.is_file())
+        checksums = staging / "SHA256SUMS"
+        checksums.write_text(
+            "".join(f"{file_digest(path)}  {path.relative_to(staging).as_posix()}\n" for path in artifacts),
+            encoding="utf-8",
+        )
+        for path in [*artifacts, checksums]:
+            destination = output / path.relative_to(staging)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            path.replace(destination)
+    print(f"Small: {small_count:,} level-one cords. Medium: {len(inventory):,} quipus, {len(cords):,} cords.")
+    print(f"Large: Medium plus complete upstream SQLite tables and the KH registry. Output: {output}")
 
 
 if __name__ == "__main__":
