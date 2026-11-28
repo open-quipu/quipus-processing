@@ -17,7 +17,7 @@ The build verifies the upstream files' SHA-256 checksums and writes:
 
 | Directory | Files |
 | --- | --- |
-| `dist/small/` | `quipus.sqlite`, `quipus.csv`, and `cords.csv`: a one-column QU inventory and the six-column table of level-one cords. |
+| `dist/small/` | `quipus.sqlite`, `quipus.csv`, and `cords.csv`: a one-column QU inventory and level-one cords with order, value, color, group ID, and recorded group spacing. |
 | `dist/medium/` | `quipus.sqlite`, `quipus.csv`, and `cords.csv`: the complete curated research tables. |
 | `dist/large/` | `quipus.sqlite` and `csv/`: Medium, the original source tables, the KH registry, and curation cross-references. |
 

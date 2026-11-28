@@ -39,7 +39,8 @@ def build_small(medium, destination):
     rows = medium.execute("""
         SELECT c.cord_id, c.quipu_id,
                json_extract(q.okr_ids, '$[' || (c.record_index - 1) || ']'),
-               c.recorded_order, c.total_value, c.color_pattern
+               c.recorded_order, c.total_value, c.color_pattern,
+               c.okr_group_id, c.group_spacing_cm
         FROM cord AS c JOIN quipu AS q USING (quipu_id)
         WHERE c.okr_level = 1
     """)
@@ -60,10 +61,12 @@ def build_small(medium, destination):
                     okr_id TEXT NOT NULL,
                     recorded_order INTEGER,
                     total_value INTEGER,
-                    color_pattern TEXT
+                    color_pattern TEXT,
+                    okr_group_id INTEGER,
+                    group_spacing_cm REAL
                 )
             """)
-            db.executemany("INSERT INTO cord VALUES (?, ?, ?, ?, ?, ?)", rows)
+            db.executemany("INSERT INTO cord VALUES (?, ?, ?, ?, ?, ?, ?, ?)", rows)
             db.execute("CREATE INDEX cord_by_quipu ON cord(quipu_id, okr_id, recorded_order, cord_id)")
         export_csv(db, QUIPU_QUERY, destination / "quipus.csv")
         export_csv(
